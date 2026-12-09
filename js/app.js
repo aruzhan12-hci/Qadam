@@ -6,7 +6,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const ic=(n,c)=>`<svg class="ic ${c||''}" viewBox="0 0 24 24" aria-hidden="true">${window.ICONS[n]||''}</svg>`;
 
 /* ---------- state ---------- */
-function fresh(){return{v:2,lang:'ru',role:null,a11y:{scale:1,hc:false,rm:false,mute:false,simple:false,rate:.9},child:null,sessions:[],bookings:[],home:[],vol:{done:[],avail:[]},volVerified:false,prefs:{map:0,list:0,view:'map'},ui:{}}}
+function fresh(){return{v:2,lang:'ru',role:null,a11y:{scale:1,hc:false,rm:false,mute:false,simple:false,rate:.9,calm:false,detail:1,mascot:true},child:null,sessions:[],bookings:[],home:[],vol:{done:[],avail:[]},volVerified:false,prefs:{map:0,list:0,view:'map'},ui:{}}}
 function demo(){const s=fresh(),n=Date.now();s.lang=S?S.lang:'ru';s.a11y=S?S.a11y:s.a11y;s.role='parent';s.demo=true;
  s.child={name:'Алихан',avatar:0,comm:2,level:2,hard:['noise','crowd'],helps:['headphones','hand','pause'],goals:['shop','transport','social'],voice:true};
  const stg=(id,o)=>Object.assign({id,done:true,helps:0,retries:0,breaks:0,skipped:false},o||{});
@@ -18,7 +18,7 @@ function dayKey(off){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate
 const parseDay=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d,12)};
 let S=null;
 function load(){let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
- if(s&&s.v===2)return Object.assign(fresh(),s);
+ if(s&&s.v===2){const o=Object.assign(fresh(),s);o.a11y={...fresh().a11y,...(s.a11y||{})};return o}
  let v1=null;try{v1=JSON.parse(localStorage.getItem('qadam.v1'))}catch(e){}
  const f=fresh();if(v1&&v1.p&&v1.p.name){const m={headphones:'headphones',toy:'toy',breath:'breath',count:'count',hand:'hand'};
   f.child={name:v1.p.name,avatar:0,comm:v1.p.lvl||2,level:v1.p.lvl||2,hard:(v1.p.sens||[]).filter(t=>D.HARD[t]),helps:(v1.p.helps||[]).map(h=>m[h]).filter(Boolean),goals:['shop'],voice:true};f.role='parent';f.lang=v1.p.lang==='kz'?'kz':'ru'}
@@ -29,7 +29,7 @@ const T=(ru,kz)=>S.lang==='kz'?kz:ru;
 const tr=p=>p?p[S.lang==='kz'?1:0]:'';
 
 /* ---------- a11y ---------- */
-function applyA11y(){const h=document.documentElement,a=S.a11y;h.style.setProperty('--scale',a.scale);h.classList.toggle('hc',a.hc);h.classList.toggle('rm',a.rm);h.classList.toggle('simple',a.simple);h.lang=S.lang==='kz'?'kk':'ru'}
+function applyA11y(){const h=document.documentElement,a=S.a11y;h.style.setProperty('--scale',a.scale);h.classList.toggle('hc',a.hc);h.classList.toggle('rm',a.rm);h.classList.toggle('simple',a.simple);h.lang=S.lang==='kz'?'kk':'ru';if(window.NARR)NARR.configure({lang:S.lang,rate:a.rate,mute:a.mute})}
 function announce(t){const l=document.getElementById('live');if(l){l.textContent='';setTimeout(()=>l.textContent=t,30)}}
 function toast(t){document.querySelectorAll('.toast').forEach(x=>x.remove());const d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
 
@@ -43,7 +43,7 @@ const evById=id=>D.EVENTS.find(e=>e.id===id);
 /* ---------- domain logic ---------- */
 const child=()=>S.child||{name:'',avatar:0,comm:2,level:2,hard:[],helps:[],goals:[],voice:true};
 const cname=()=>esc(child().name||T('Ребёнок','Бала'));
-const stepsCount=(l,lv)=>l==='shop'?8:l==='bus'?7:D.STORY[l].length+(D.STORY[l].some(s=>s.tags.some(t=>child().hard.includes(t)))?1:0);
+const stepsCount=(l,lv)=>l==='shop'?(+lv===3?9:8):l==='bus'?7:D.STORY[l].length+(D.STORY[l].some(s=>s.tags.some(t=>child().hard.includes(t)))?1:0);
 const lvName=lv=>[T('Уровень 1 · картинки','1-деңгей · суреттер'),T('Уровень 2 · больше выбора','2-деңгей · таңдау көбірек'),T('Уровень 3 · самостоятельно','3-деңгей · дербес')][lv-1];
 function routeOrder(){const c=child();return Object.keys(D.LOCS).map(l=>{const L=D.LOCS[l],why=[];let sc=0;
   const g=c.goals.find(g=>D.GOALS[g].locs.includes(l));if(g){sc+=10-D.GOALS[g].locs.indexOf(l);why.push(T('Цель семьи: ','Отбасы мақсаты: ')+tr(D.GOALS[g].n).toLowerCase())}
@@ -55,7 +55,7 @@ function routeOrder(){const c=child();return Object.keys(D.LOCS).map(l=>{const L
 const sessOf=l=>S.sessions.filter(s=>s.loc===l);
 const doneOf=l=>sessOf(l).filter(s=>s.completed).length;
 function analyze(s){const st=s.stages||[];return{done:st.filter(x=>x.done&&!x.helps&&!x.retries),help:st.filter(x=>x.helps>0),rep:st.filter(x=>x.retries>0),skip:st.filter(x=>x.skipped),breaks:st.reduce((a,x)=>a+x.breaks,0),all:st}}
-const SN={enter:['Вход','Кіру'],list:['Список','Тізім'],milk:['Найти молоко','Сүтті табу'],basket:['Корзина','Себет'],bread:['Найти хлеб','Нанды табу'],checkout:['Путь к кассе','Кассаға жол'],phrase:['Приветствие','Амандасу'],pay:['Оплата','Төлеу'],stop:['Остановка','Аялдама'],wait:['Свой автобус','Өз автобусы'],board:['Посадка','Міну'],fare:['Проезд','Жолақы'],seat:['Место','Орын'],ride:['Кнопка STOP','STOP түймесі'],exit:['Выход','Түсу'],plan:['Мой план','Менің жоспарым']};
+const SN={enter:['Вход','Кіру'],list:['Список','Тізім'],milk:['Найти молоко','Сүтті табу'],basket:['Корзина','Себет'],bread:['Найти хлеб','Нанды табу'],water:['Найти воду','Суды табу'],checkout:['Путь к кассе','Кассаға жол'],phrase:['Приветствие','Амандасу'],pay:['Оплата','Төлеу'],stop:['Остановка','Аялдама'],wait:['Свой автобус','Өз автобусы'],board:['Посадка','Міну'],fare:['Проезд','Жолақы'],seat:['Место','Орын'],ride:['Кнопка STOP','STOP түймесі'],exit:['Выход','Түсу'],plan:['Мой план','Менің жоспарым']};
 const stageName=(l,x)=>SN[x.id]?tr(SN[x.id]):x.name?tr(x.name):x.id;
 function recommend(){const c=child(),order=routeOrder(),last=[...S.sessions].reverse().find(s=>s.completed||s.stages.some(x=>x.done));
  const evFor=l=>D.EVENTS.find(e=>e.loc===l);
@@ -64,6 +64,12 @@ function recommend(){const c=child(),order=routeOrder(),last=[...S.sessions].rev
  if(last.mood===0)return{loc:last.loc,level:Math.max(1,last.level-1),why:T(`После занятия «${L}» было трудно. Предлагаем то же место в более спокойном формате. Можно отдохнуть день — это нормально.`,`«${L}» сабағынан кейін қиын болды. Сол орынды жеңілірек форматта ұсынамыз. Бір күн демалуға болады — бұл қалыпты.`)};
  if(!last.completed)return{loc:last.loc,level:last.level,why:T(`Занятие «${L}» прервали на середине. Продолжим, когда ребёнок будет готов.`,`«${L}» сабағы ортасында тоқтатылды. Бала дайын болғанда жалғастырамыз.`)};
  if(a.skip.length)return{loc:last.loc,level:last.level,why:T(`В прошлый раз пропустили этап «${a.skip.map(x=>stageName(last.loc,x)).join('», «')}». Вернёмся к нему без спешки.`,`Өткен жолы «${a.skip.map(x=>stageName(last.loc,x)).join('», «')}» кезеңі өткізілді. Асықпай оған ораламыз.`)};
+ const find=a.all.filter(x=>['milk','bread','water'].includes(x.id));
+ if(last.loc==='shop'&&find.some(x=>x.retries>=2||x.helps>0)){const tough=find.filter(x=>x.retries>=2||x.helps>0).map(x=>stageName('shop',x)+' ('+(x.retries?T('попыток: ','әрекет: ')+(x.retries+1):T('с подсказкой','көмекпен'))+')');
+  return{loc:'shop',level:last.level,opt:{simple:true},why:T(`Искать товары на полке пока непросто: ${tough.join(', ')}. В следующий раз на полке будет только 3 товара — так легче сосредоточиться. Остальные шаги прежние.`,`Сөреден тауар іздеу әзірге қиын: ${tough.join(', ')}. Келесі жолы сөреде тек 3 тауар болады — зейін қою оңайырақ. Қалған қадамдар бұрынғыдай.`)}}
+ if(a.breaks>=2&&!a.help.length&&!a.rep.length)return{loc:last.loc,level:last.level,why:T(`Было перерывов: ${a.breaks}. Это нормально — шаг сохранялся и занятие закончили. Повторим тот же уровень, можно включить «Спокойный режим» в настройках доступности.`,`Үзіліс саны: ${a.breaks}. Бұл қалыпты — қадам сақталды және сабақ аяқталды. Сол деңгейді қайталаймыз, қолжетімділік баптауларынан «Тыныш режимді» қосуға болады.`)};
+ const allSelf=a.all.length&&a.all.every(x=>x.done&&!x.helps&&!x.retries&&!x.skipped);
+ if(last.loc==='shop'&&allSelf&&last.level<3&&!S.sessions.some(x=>x.loc==='shop'&&x.level>last.level&&x.completed))return{loc:'shop',level:last.level+1,why:T(`Все шаги в магазине — самостоятельно, без подсказок. Предлагаем уровень сложнее: ${last.level===1?'на полке больше товаров и оплата наличными':'в списке три товара, цены на полке и выбор оплаты'}.`,`Дүкендегі барлық қадам — өз бетімен, көмексіз. Күрделірек деңгей ұсынамыз: ${last.level===1?'сөреде тауар көбірек және қолма-қол төлем':'тізімде үш тауар, сөредегі бағалар және төлем тәсілін таңдау'}.`),ev:evFor('shop')};
  const hard=[...new Set([...a.help,...a.rep].map(x=>x.id))];
  if(hard.length>=2)return{loc:last.loc,level:last.level,why:T(`Подсказки или повтор понадобились на этапах: ${hard.map(id=>stageName(last.loc,{id})).join(', ')}. Повторим тот же уровень, чтобы закрепить.`,`Көмек не қайталау мына кезеңдерде керек болды: ${hard.map(id=>stageName(last.loc,{id})).join(', ')}. Бекіту үшін сол деңгейді қайталаймыз.`),ev:null};
  const next=order.find(o=>o.loc!==last.loc&&!doneOf(o.loc))||order.find(o=>o.loc!==last.loc);
@@ -359,14 +365,28 @@ function coord(){const tab=S.ui.ct||'req';const tabs=[['req',T('Заявки','�
  if(tab==='vol')body=`<div class="stack">${vols().map(v=>`<article class="card row" style="justify-content:space-between"><div><h4>${esc(v.n)}${v.self?` <span class="chip">${T('демо-профиль волонтёра','еріктінің демо-профилі')}</span>`:''}</h4><p class="small muted">Academy: ${v.academy}/4 · ${v.langs.join('/').toUpperCase()}${v.self&&S.vol.avail.length?' · '+T('доступность: ','қолжетімді: ')+S.vol.avail.length:''}</p></div>${v.self?`<label class="row" style="gap:12px"><span class="small" style="font-weight:800">${T('Проверка пройдена','Тексерістен өтті')}</span><input type="checkbox" class="switch" data-act="verify" ${v.verified?'checked':''} ${v.academy<4?'disabled':''} aria-label="${T('Проверка пройдена','Тексерістен өтті')}"></label>`:`<span class="status confirmed">${ic('badge-check')}${T('Проверен(а)','Тексерілді')}</span>`}</article>`).join('')}<p class="small muted">${T('Проверка включает собеседование и документы — в пилоте она проводится офлайн.','Тексеріс сұхбат пен құжаттарды қамтиды — пилотта офлайн өткізіледі.')}</p></div>`;
  return shell('coord',T('Кабинет координатора','Үйлестіруші кабинеті'),`<div class="seg" role="tablist" style="margin-bottom:24px">${tabs.map(([k,t])=>`<button role="tab" data-act="ct" data-v="${k}" aria-pressed="${tab===k}" aria-selected="${tab===k}">${t}${k==='req'&&pendingCount()?` (${pendingCount()})`:''}</button>`).join('')}</div>${body}`,CNAV())}
 
+/* narration settings (voice, auto-play, volume) */
+function narrRow(){const P=NARR.prefs,i=NARR.info(S.lang==='kz'?'kk':'ru');
+ const st=i.files?T(`Записанная озвучка: ${i.files} из ${i.total} фраз. Остальное читает голос браузера.`,`Жазылған дыбыс: ${i.total} фразаның ${i.files}. Қалғанын браузер дауысы оқиды.`):i.voice?T('Сейчас подсказки читает голос браузера. Качество зависит от устройства. Как подключить естественную озвучку — в README.','Қазір кеңестерді браузер дауысы оқиды. Сапасы құрылғыға байланысты. Табиғи дауысты қосу жолы — README-де.'):T('На этом устройстве нет голоса для выбранного языка. Ребёнок увидит все подсказки текстом и картинками. Можно установить голос в настройках системы.','Бұл құрылғыда таңдалған тілге дауыс жоқ. Бала барлық кеңесті мәтін мен сурет арқылы көреді. Дауысты жүйе баптауларынан орнатуға болады.');
+ setTimeout(()=>NARR.voicesReady().then(()=>{const sel=document.getElementById('a-voice');if(!sel)return;const l=S.lang==='kz'?'kk':'ru',vs=NARR.info(l).voices,cur=NARR.info(l).voice;sel.innerHTML=vs.length?vs.map(v=>`<option value="${esc(v.name)}" ${v.name===cur?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join(''):`<option value="">${T('Нет подходящего голоса','Сәйкес дауыс жоқ')}</option>`;sel.disabled=!vs.length}),0);
+ return `<div class="a11y-row" style="display:grid;gap:10px"><span style="font-weight:800">${ic('volume-2')} ${T('Озвучка','Дыбыстау')}</span>
+ <label class="row" style="justify-content:space-between"><span>${T('Читать подсказки автоматически','Кеңестерді автоматты оқу')}</span><input type="checkbox" class="switch" data-narr="auto" ${P.auto?'checked':''}></label>
+ <label style="display:grid;gap:4px"><span>${T('Громкость','Дыбыс деңгейі')}</span><input type="range" min="0.2" max="1" step="0.1" value="${P.vol}" data-narr="vol" style="accent-color:var(--primary);min-height:40px"></label>
+ <label style="display:grid;gap:4px"><span>${T('Голос','Дауыс')} (${S.lang==='kz'?'kk-KZ':'ru-RU'})</span><select id="a-voice" data-narr="voice" class="input" style="min-height:48px"><option>${T('Загрузка голосов…','Дауыстар жүктелуде…')}</option></select></label>
+ <p class="small muted">${st}</p></div>`}
 /* ---------- a11y drawer ---------- */
 function a11yDrawer(){document.querySelectorAll('.drawer,.drawer-scrim').forEach(x=>x.remove());const a=S.a11y;
  const sc=document.createElement('div');sc.className='scrim drawer-scrim';sc.style.background='rgba(20,32,28,.25)';const d=document.createElement('aside');d.className='drawer';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','a11y-h');
- const sw=(k,t,s)=>`<div class="a11y-row"><label for="a-${k}">${t}<br><span class="small muted" style="font-weight:600">${s}</span></label><input id="a-${k}" type="checkbox" class="switch" data-a11y="${k}" ${a[k]?'checked':''}></div>`;
+ const sw=(k,t,s)=>`<div class="a11y-row"><label for="a-${k}">${t}<br><span class="small muted" style="font-weight:600">${s}</span></label><input id="a-${k}" type="checkbox" class="switch" data-a11y="${k}" ${(k==='mascot'?a[k]!==false:a[k])?'checked':''}></div>`;
  d.innerHTML=`<div class="row" style="justify-content:space-between"><h2 id="a11y-h" style="font-size:1.6rem">${T('Доступность','Қолжетімділік')}</h2><button class="btn btn-ghost btn-icon" data-x aria-label="${T('Закрыть','Жабу')}">${ic('x')}</button></div>
  <div class="a11y-row"><span style="font-weight:800">${T('Язык','Тіл')}</span>${langSeg()}</div>
  <div class="a11y-row"><span style="font-weight:800">${T('Размер текста','Мәтін өлшемі')}</span><div class="seg" role="group" aria-label="${T('Размер текста','Мәтін өлшемі')}">${[[1,'A'],[1.15,'A+'],[1.3,'A++']].map(([v,t])=>`<button data-scale="${v}" aria-pressed="${a.scale===v}">${t}</button>`).join('')}</div></div>
  ${sw('hc',T('Высокий контраст','Жоғары контраст'),T('Темнее текст и рамки','Мәтін мен жиектер қоюырақ'))}${sw('rm',T('Меньше анимации','Анимация азырақ'),T('Без движения и переходов','Қозғалыссыз'))}${sw('mute',T('Без звука','Дыбыссыз'),T('Отключить озвучивание','Дауыстауды өшіру'))}${sw('simple',T('Упрощённый интерфейс','Жеңілдетілген интерфейс'),T('Меньше блоков и украшений, крупнее кнопки','Блоктар азырақ, түймелер үлкенірек'))}
+ <h3 style="margin-top:12px">${T('Детский режим занятий','Балалар сабағы режимі')}</h3>
+ ${sw('calm',T('Спокойный режим','Тыныш режим'),T('Без лишнего движения, проще фон, одна подсказка за раз','Артық қозғалыссыз, қарапайым фон, бір уақытта бір кеңес'))}
+ <div class="a11y-row" style="display:grid;gap:8px"><span style="font-weight:800">${T('Детали на картинках','Суреттердегі бөлшектер')}</span><div class="seg" role="group" aria-label="${T('Детали на картинках','Суреттердегі бөлшектер')}">${[[0,T('Минимум','Аз')],[1,T('Обычно','Қалыпты')],[2,T('Подробно','Толық')]].map(([v,t])=>`<button data-lvl="${v}" aria-pressed="${(a.detail??1)===v}">${t}</button>`).join('')}</div></div>
+ ${sw('mascot',T('Помощник Канат','Көмекші Қанат'),T('Барсёнок подсказывает в занятиях','Барыс сабақта кеңес береді'))}
+ ${narrRow()}
  <div class="a11y-row" style="display:grid;gap:8px"><label for="a-rate" style="font-weight:800">${T('Скорость озвучивания','Дауыстау жылдамдығы')}: <span id="rate-v">${a.rate.toFixed(1)}</span></label><div class="row"><input id="a-rate" type="range" min="0.6" max="1.3" step="0.1" value="${a.rate}" data-a11y="rate" style="flex:1;accent-color:var(--primary);min-height:44px"><button class="btn btn-soft btn-sm" data-test>${ic('volume-2')}${T('Проверить','Тексеру')}</button></div></div>
  <div class="a11y-row" style="display:grid;gap:8px"><span style="font-weight:800">${ic('keyboard')} ${T('Клавиатура','Пернетақта')}</span><p class="small muted">${T('Tab — переход, Enter/Пробел — выбор, Esc — закрыть. В занятии: H — подсказка, P — перерыв, V — озвучка.','Tab — ауысу, Enter/Бос орын — таңдау, Esc — жабу. Сабақта: H — көмек, P — үзіліс, V — дауыстау.')}</p></div>
  <div class="a11y-row" style="display:grid;gap:8px;border:0"><span style="font-weight:800">${ic('eye')} ${T('Экранный диктор','Экран дикторы')}</span><p class="small muted">${T('Все кнопки и здания подписаны, изменения объявляются автоматически.','Барлық түйме мен ғимарат белгіленген, өзгерістер автоматты түрде хабарланады.')}</p></div>
@@ -374,10 +394,11 @@ function a11yDrawer(){document.querySelectorAll('.drawer,.drawer-scrim').forEach
  document.body.append(sc,d);d.querySelector('[data-x]').focus();
  const close=()=>{sc.remove();d.remove();document.getElementById('a11y-fab')?.focus()};sc.addEventListener('click',close);d.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
  d.addEventListener('click',e=>{if(e.target.closest('[data-x]'))return close();const s=e.target.closest('[data-scale]');if(s){S.a11y.scale=+s.dataset.scale;save();applyA11y();d.querySelectorAll('[data-scale]').forEach(x=>x.setAttribute('aria-pressed',x===s));announce(T('Размер текста изменён','Мәтін өлшемі өзгерді'))}
-  if(e.target.closest('[data-test]')){if(S.a11y.mute){toast(T('Звук выключен','Дыбыс өшірулі'));return}try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(T('Привет! Так звучит подсказка.','Сәлем! Кеңес осылай естіледі.'));u.lang=S.lang==='kz'?'kk-KZ':'ru-RU';const v=speechSynthesis.getVoices().find(x=>x.lang.toLowerCase().startsWith(S.lang==='kz'?'kk':'ru'))||speechSynthesis.getVoices().find(x=>x.lang.toLowerCase().startsWith('ru'));if(v){u.voice=v;u.lang=v.lang}u.rate=S.a11y.rate;speechSynthesis.speak(u)}catch(_){}}
-  if(e.target.closest('[data-reset]')){S.a11y={scale:1,hc:false,rm:false,mute:false,simple:false,rate:.9};save();applyA11y();close();a11yDrawer()}
+  if(e.target.closest('[data-test]')){if(S.a11y.mute){toast(T('Звук выключен','Дыбыс өшірулі'));return}NARR.configure({lang:S.lang,rate:S.a11y.rate,mute:false});const v=d.querySelector('#a-voice');NARR.say(v&&v.value?[{text:NARR.text('fb_voice_test'),voiceName:v.value}]:['fb_voice_test'])}
+  const vp=e.target.closest('[data-lvl]');if(vp){S.a11y.detail=+vp.dataset.lvl;save();d.querySelectorAll('[data-lvl]').forEach(x=>x.setAttribute('aria-pressed',x===vp))}
+  if(e.target.closest('[data-reset]')){S.a11y={scale:1,hc:false,rm:false,mute:false,simple:false,rate:.9,calm:false,detail:1,mascot:true};save();applyA11y();close();a11yDrawer()}
   const l=e.target.closest('[data-act=lang]');if(l){S.lang=l.dataset.v;save();applyA11y();render();close();a11yDrawer()}});
- d.addEventListener('input',e=>{const k=e.target.dataset.a11y;if(!k)return;if(k==='rate'){S.a11y.rate=+e.target.value;d.querySelector('#rate-v').textContent=S.a11y.rate.toFixed(1)}else S.a11y[k]=e.target.checked;save();applyA11y();if(k==='simple')render()})}
+ d.addEventListener('input',e=>{const nk=e.target.dataset.narr;if(nk){NARR.set(nk,nk==='vol'?+e.target.value:nk==='auto'?e.target.checked:e.target.value);return}const k=e.target.dataset.a11y;if(!k)return;if(k==='rate'){S.a11y.rate=+e.target.value;d.querySelector('#rate-v').textContent=S.a11y.rate.toFixed(1)}else S.a11y[k]=e.target.checked;save();applyA11y();if(k==='simple')render()})}
 
 /* ---------- router ---------- */
 const PR=['dash','city','buddy','calendar','diary','prefs'],VR=['vol','academy'],CR=['coord'];
@@ -399,7 +420,9 @@ function render(){demoLink();const r0=route(),r=guard(r0);if(r!==r0){history.rep
 /* ---------- actions ---------- */
 function play(l,lv){const c=child(),L=D.LOCS[l];const hit=L.tags.filter(t=>c.hard.includes(t));const pre=[...new Set(hit.map(t=>D.TAGHELP[t].find(h=>c.helps.includes(h))).filter(Boolean))].slice(0,2);
  const before=S.sessions.length;
- window.SIM.start({loc:l,level:+lv,child:c,lang:S.lang,a11y:{...S.a11y,mute:S.a11y.mute||!c.voice},pre,
+ const rc=recommend(),opt=rc&&rc.loc===l&&rc.opt?rc.opt:null;
+ window.SIM.start({loc:l,level:+lv,child:c,lang:S.lang,a11y:{...S.a11y,mute:S.a11y.mute||!c.voice},pre,opt,
+  onPrefs:p=>{for(const k in p){if(k==='mute'){if(!p.mute)S.a11y.mute=false;else S.a11y.mute=true}else S.a11y[k]=p[k]}save();applyA11y()},
   onSave:rec=>{S.sessions.push(rec);save()},
   onClose:()=>{render();if(S.sessions.length>before&&S.sessions[S.sessions.length-1].completed)afterModal()}})}
 function afterModal(){const s=S.sessions[S.sessions.length-1],a=analyze(s),r=recommend(),L=tr(D.LOCS[s.loc].name),ev=D.EVENTS.find(e=>e.loc===s.loc);
