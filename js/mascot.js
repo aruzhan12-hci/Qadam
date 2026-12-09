@@ -1,58 +1,79 @@
 /* Qanat — QADAM's original mascot: a baby snow leopard with a green scarf.
-   States: welcome, happy, think, encourage, calm, celebrate, rest, hint.
-   Separate groups (tail, body, head, eyes, mouth, arms) are animated in CSS (.qanat rules in app.css). */
+   One SVG rig with separately articulated groups: tail, body, head (ears, eyes, lids, mouth), left and right arm.
+   States: idle, greeting, speaking, pointLeft, pointRight, thinking, encouraging, celebrating, resting, listening (+ happy).
+   Older names still work: welcome, think, encourage, calm, celebrate, rest, hint.
+   Motion lives in css/motion.css and switches off with calm mode, the parent setting and prefers-reduced-motion. */
 window.QANAT=(function(){
-const FUR='#F5F4F0',FUR2='#E6E5DF',LINE='#CFCFC8',SPOT='#6F7773',SPOT2='#9AA19D',INK='#3B4743',PINK='#D9A9A0';
-const ros=(x,y,r)=>`<path d="M${x-r} ${y} a${r} ${r} 0 1 1 ${r*1.6} ${r*.9}" fill="none" stroke="${SPOT}" stroke-width="2.6" stroke-linecap="round"/><circle cx="${x+r*.1}" cy="${y+r*.05}" r="${r*.32}" fill="${SPOT2}"/>`;
+const FUR='#F6F5F1',FUR2='#E7E5DE',LINE='#CBCAC2',SPOT='#69726E',SPOT2='#98A09C',INK='#33413C',PINK='#E0AFA6',EYE='#2C4A41',IRIS='#4F7C6E';
+const ALIAS={welcome:'greeting',think:'thinking',encourage:'encouraging',calm:'idle',celebrate:'celebrating',rest:'resting',hint:'pointRight'};
+const ros=(x,y,r)=>`<path d="M${x-r} ${y} a${r} ${r} 0 1 1 ${r*1.6} ${r*.9}" fill="none" stroke="${SPOT}" stroke-width="2.4" stroke-linecap="round"/><circle cx="${x+r*.1}" cy="${y+r*.05}" r="${r*.3}" fill="${SPOT2}"/>`;
 const dot=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${SPOT}"/>`;
-const arm=(x1,y1,x2,y2,cls)=>`<g class="${cls||''}"><path d="M${x1} ${y1} Q${(x1+x2)/2+(x2>x1?6:-6)} ${(y1+y2)/2+8} ${x2} ${y2}" stroke="${LINE}" stroke-width="21" stroke-linecap="round" fill="none"/><path d="M${x1} ${y1} Q${(x1+x2)/2+(x2>x1?6:-6)} ${(y1+y2)/2+8} ${x2} ${y2}" stroke="${FUR}" stroke-width="18" stroke-linecap="round" fill="none"/><circle cx="${x2}" cy="${y2}" r="11" fill="${FUR}" stroke="${LINE}" stroke-width="1.5"/><path d="M${x2-4} ${y2-6}v4M${x2+1} ${y2-7}v4M${x2+6} ${y2-5}v3" stroke="${SPOT2}" stroke-width="1.6" stroke-linecap="round"/></g>`;
-function eyes(st){
- if(st==='happy'||st==='celebrate')return `<path d="M79 92 q9 -11 18 0M123 92 q9 -11 18 0" stroke="${INK}" stroke-width="4" stroke-linecap="round" fill="none"/>`;
- if(st==='calm'||st==='rest')return `<path d="M79 90 q9 8 18 0M123 90 q9 8 18 0" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`;
- const dx=st==='think'?3:0,dy=st==='think'?-3:0;
- return `<g class="q-eyes"><ellipse cx="88" cy="90" rx="10" ry="12" fill="#2E4A42"/><ellipse cx="132" cy="90" rx="10" ry="12" fill="#2E4A42"/><ellipse cx="${88+dx}" cy="${91+dy}" rx="6.5" ry="8" fill="#476F63"/><ellipse cx="${132+dx}" cy="${91+dy}" rx="6.5" ry="8" fill="#476F63"/><ellipse cx="${88+dx}" cy="${91+dy}" rx="4" ry="5.2" fill="#18221F"/><ellipse cx="${132+dx}" cy="${91+dy}" rx="4" ry="5.2" fill="#18221F"/><circle cx="${91+dx}" cy="${85+dy}" r="3.4" fill="#fff"/><circle cx="${135+dx}" cy="${85+dy}" r="3.4" fill="#fff"/><circle cx="${85+dx}" cy="${95+dy}" r="1.5" fill="#fff" opacity=".8"/><circle cx="${129+dx}" cy="${95+dy}" r="1.5" fill="#fff" opacity=".8"/></g>`}
+/* arm: shoulder -> paw through a control point */
+const ARM={
+ R:{down:[162,178,154,200],wave:[172,138,182,96],point:[182,146,206,122],chin:[154,176,124,136],up:[170,128,180,90],fist:[170,140,176,104],rest:[150,192,128,196]},
+ L:{down:[58,178,66,200],point:[38,146,14,122],up:[50,128,40,90],ear:[44,130,46,86],rest:[70,192,92,196]}};
+function arm(side,pose){const [sx,sy]=side==='R'?[146,152]:[74,152];const [cx,cy,px,py]=ARM[side][pose];
+ const d=`M${sx} ${sy} Q${cx} ${cy} ${px} ${py}`,up=py<150;
+ const toes=up?`<path d="M${px-5} ${py-5}v-3M${px} ${py-7}v-3M${px+5} ${py-5}v-3" stroke="${SPOT2}" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="${px}" cy="${py+1}" rx="4.5" ry="3.4" fill="${PINK}" opacity=".75"/>`:`<path d="M${px-5} ${py+3}v3M${px} ${py+4}v3M${px+5} ${py+3}v3" stroke="${LINE}" stroke-width="1.6" stroke-linecap="round"/>`;
+ return `<g class="q-arm${side}"><path d="${d}" stroke="${LINE}" stroke-width="22" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${FUR}" stroke-width="19" stroke-linecap="round" fill="none"/><circle cx="${px}" cy="${py}" r="11.5" fill="${FUR}" stroke="${LINE}" stroke-width="1.5"/>${toes}</g>`}
+function eyes(st,look){
+ if(st==='celebrating'||st==='happy')return `<path d="M78 93 q10 -12 20 0M122 93 q10 -12 20 0" stroke="${INK}" stroke-width="4.2" stroke-linecap="round" fill="none"/>`;
+ if(st==='resting')return `<path d="M78 91 q10 8 20 0M122 91 q10 8 20 0" stroke="${INK}" stroke-width="3.8" stroke-linecap="round" fill="none"/>`;
+ const [dx,dy]=look;const e=cx=>`<ellipse cx="${cx}" cy="90" rx="11.5" ry="13" fill="#fff" stroke="${LINE}" stroke-width="1"/>`;
+ const p=cx=>`<ellipse cx="${cx}" cy="91" rx="8.6" ry="10" fill="${EYE}"/><ellipse cx="${cx}" cy="92" rx="6" ry="7.4" fill="${IRIS}"/><ellipse cx="${cx}" cy="92" rx="3.8" ry="5" fill="#15201C"/><circle cx="${cx+3}" cy="86" r="3.2" fill="#fff"/><circle cx="${cx-3}" cy="96" r="1.4" fill="#fff" opacity=".85"/>`;
+ return `${e(88)}${e(132)}<g class="q-pupils" transform="translate(${dx} ${dy})">${p(88)}${p(132)}</g>
+ <g class="q-lids"><ellipse cx="88" cy="90" rx="12.5" ry="14" fill="${FUR}"/><ellipse cx="132" cy="90" rx="12.5" ry="14" fill="${FUR}"/><path d="M77 97 q11 5 22 0M121 97 q11 5 22 0" stroke="${INK}" stroke-width="2.6" stroke-linecap="round" fill="none"/></g>`}
+function brows(st){
+ if(st==='thinking')return `<path d="M78 72 q9 -6 18 -2M123 70 q9 -3 17 3" stroke="${SPOT}" stroke-width="2.8" stroke-linecap="round" fill="none"/>`;
+ if(st==='encouraging'||st==='greeting'||st==='listening')return `<path d="M79 73 q9 -5 17 -2M124 71 q9 -3 17 2" stroke="${SPOT}" stroke-width="2.4" stroke-linecap="round" fill="none"/>`;
+ return ''}
 function mouth(st){
- if(st==='happy'||st==='celebrate'||st==='welcome')return `<g class="q-mouth"><path d="M99 115 Q110 131 121 115 Z" fill="#8E4F4C"/><path d="M104 121 Q110 127 116 121" fill="#E79A92"/></g>`;
- if(st==='think')return `<path class="q-mouth" d="M104 118 q6 -2 12 1" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" fill="none"/>`;
- if(st==='rest')return `<ellipse class="q-mouth" cx="110" cy="118" rx="3" ry="2.4" fill="#8E4F4C"/>`;
- return `<path class="q-mouth" d="M100 114 Q105 121 110 115 Q115 121 120 114" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" fill="none"/>`}
-function svg(st,o){st=st||'welcome';o=o||{};
- const armsUp=st==='celebrate',wave=st==='welcome',chin=st==='think',mid=st==='encourage'||st==='hint';
- const tilt={think:-6,rest:7,calm:0,hint:-3}[st]||0;
+ const open=`<g class="q-mouth-open"><path d="M100 115 Q110 132 120 115 Z" fill="#87484A"/><path d="M104 122 Q110 128 116 122" fill="#E39A93"/></g>`;
+ if(st==='greeting'||st==='celebrating'||st==='happy'||st==='encouraging')return `<g class="q-mouth-idle"><path d="M99 114 Q110 131 121 114 Z" fill="#87484A"/><path d="M104 121 Q110 127 116 121" fill="#E39A93"/></g>${open}`;
+ if(st==='thinking')return `<path class="q-mouth-idle" d="M104 118 q6 -2.5 12 1" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" fill="none"/>${open}`;
+ if(st==='resting')return `<ellipse class="q-mouth-idle" cx="110" cy="118" rx="3" ry="2.4" fill="#87484A"/>`;
+ return `<path class="q-mouth-idle" d="M100 114 Q105 121 110 115 Q115 121 120 114" stroke="${INK}" stroke-width="2.4" stroke-linecap="round" fill="none"/>${open}`}
+function svg(state,o){o=o||{};const orig=state||'idle';const st=ALIAS[orig]||orig;
+ const armR={greeting:'wave',pointRight:'point',thinking:'chin',encouraging:'fist',celebrating:'up',resting:'rest'}[st]||'down';
+ const armL={pointLeft:'point',celebrating:'up',listening:'ear',resting:'rest'}[st]||'down';
+ const look={pointRight:[4,-1],pointLeft:[-4,-1],thinking:[3,-4],listening:[-3,-1],speaking:[0,1]}[st]||[0,0];
+ const tilt={thinking:-6,resting:8,listening:-9,pointRight:4,pointLeft:-4,happy:3,greeting:-3}[st]||0;
  const extra=
-  st==='think'?`<g class="q-float"><circle cx="176" cy="44" r="5" fill="#DDEEFF"/><circle cx="190" cy="28" r="7" fill="#DDEEFF"/><circle cx="205" cy="10" r="9" fill="#DDEEFF"/></g>`:
-  st==='rest'?`<g class="q-float" fill="#7FA9C8" font-family="Nunito Sans,sans-serif" font-weight="900"><text x="168" y="46" font-size="20">z</text><text x="186" y="28" font-size="15">z</text></g>`:
-  st==='celebrate'?`<g class="q-spark"><path d="M30 40 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z" fill="#F9D98A"/><path d="M190 30 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="#F9D98A"/><circle cx="200" cy="80" r="5" fill="#FADAC8"/><circle cx="20" cy="90" r="4" fill="#DDF2E8"/><circle cx="170" cy="14" r="4" fill="#DDEEFF"/></g>`:
-  st==='calm'?`<g class="q-float" opacity=".7"><path d="M24 120 q10 -8 20 0 t20 0" stroke="#9CCBB7" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M160 64 q10 -8 20 0 t20 0" stroke="#9CCBB7" stroke-width="3" fill="none" stroke-linecap="round"/></g>`:'';
- const bulb=st==='hint'?`<g class="q-bulb"><circle cx="176" cy="84" r="22" fill="#F9D98A" opacity=".35"/><path d="M176 66 a14 14 0 0 1 8 25 v6 h-16 v-6 a14 14 0 0 1 8 -25z" fill="#F9D98A" stroke="#D9A93C" stroke-width="2"/><rect x="169" y="98" width="14" height="6" rx="2" fill="#C9C3B5"/><path d="M172 84 q4 4 8 0" stroke="#D9A93C" stroke-width="2" fill="none"/></g>`:'';
+  st==='thinking'?`<g class="q-float"><circle cx="174" cy="46" r="5" fill="#DCECF8"/><circle cx="188" cy="30" r="7" fill="#DCECF8"/><circle cx="204" cy="12" r="9" fill="#DCECF8"/></g>`:
+  st==='resting'?`<g class="q-float" fill="#7FA9C8" font-family="Nunito Sans,sans-serif" font-weight="900"><text x="168" y="46" font-size="20">z</text><text x="186" y="28" font-size="15">z</text></g>`:
+  st==='celebrating'?`<g class="q-spark"><path d="M26 44 l4 10 10 4 -10 4 -4 10 -4 -10 -10 -4 10 -4z" fill="#F8D886"/><path d="M196 34 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="#F8D886"/><circle cx="204" cy="76" r="5" fill="#F6C5A6"/><circle cx="16" cy="96" r="4" fill="#DDF1E8"/><circle cx="168" cy="16" r="4" fill="#DCECF8"/></g>`:
+  st==='listening'?`<g class="q-float" opacity=".8"><path d="M24 64 q-8 10 0 20M14 58 q-12 16 0 32" stroke="#9CCBB7" stroke-width="3" fill="none" stroke-linecap="round"/></g>`:'';
+ const bulb=orig==='hint'?`<g class="q-float"><circle cx="196" cy="62" r="20" fill="#F8D886" opacity=".35"/><path d="M196 46 a13 13 0 0 1 7.5 23.5 v5.5 h-15 v-5.5 a13 13 0 0 1 7.5 -23.5z" fill="#F8D886" stroke="#D9A93C" stroke-width="2"/><rect x="189.5" y="76" width="13" height="5.5" rx="2" fill="#C9C3B5"/></g>`:'';
  const lab=o.label?`role="img" aria-label="${o.label}"`:'aria-hidden="true"';
+ const tail='M150 212 C194 222 216 188 206 152 C201 134 186 128 177 140';
  return `<svg class="qanat q-${st}${o.still?' still':''}" viewBox="0 0 220 240" ${lab} focusable="false">
-<ellipse cx="112" cy="230" rx="74" ry="8" fill="#243A32" opacity=".08"/>
-<g class="q-tail"><path d="M146 210 C190 218 212 186 204 152 C200 136 186 130 178 140" stroke="${LINE}" stroke-width="25" stroke-linecap="round" fill="none"/><path d="M146 210 C190 218 212 186 204 152 C200 136 186 130 178 140" stroke="${FUR}" stroke-width="22" stroke-linecap="round" fill="none"/><path d="M146 210 C190 218 212 186 204 152 C200 136 186 130 178 140" stroke="${SPOT}" stroke-width="22" stroke-dasharray="5 19" stroke-dashoffset="-14" fill="none" opacity=".75"/><circle cx="178" cy="140" r="10.5" fill="${SPOT}" opacity=".85"/></g>
-<g class="q-body"><path d="M62 224 C52 176 70 132 110 130 C150 132 168 176 158 224 Z" fill="${FUR}" stroke="${LINE}" stroke-width="1.5"/>
-<ellipse cx="110" cy="190" rx="30" ry="34" fill="#fff" opacity=".85"/>
-${ros(76,176,7)}${ros(140,170,7)}${ros(70,202,6)}${ros(150,198,6)}${dot(86,154,2.4)}${dot(136,152,2.4)}
-<ellipse cx="74" cy="214" rx="22" ry="15" fill="${FUR2}"/><ellipse cx="146" cy="214" rx="22" ry="15" fill="${FUR2}"/>
-<ellipse cx="94" cy="222" rx="15" ry="9.5" fill="#FBFBF9" stroke="${LINE}" stroke-width="1.4"/><ellipse cx="126" cy="222" rx="15" ry="9.5" fill="#FBFBF9" stroke="${LINE}" stroke-width="1.4"/>
-<path d="M90 218v6M96 218v6M122 218v6M128 218v6" stroke="${LINE}" stroke-width="1.4" stroke-linecap="round"/></g>
-${armsUp?arm(76,150,44,100,'q-armL'):''}
-<g class="q-head" style="--tilt:${tilt}deg">
-<circle cx="66" cy="60" r="19" fill="${FUR}" stroke="${LINE}" stroke-width="1.5"/><circle cx="66" cy="62" r="10" fill="${PINK}" opacity=".55"/><path d="M50 52 a19 19 0 0 1 14 -11" stroke="${SPOT}" stroke-width="4" stroke-linecap="round" fill="none"/>
-<circle cx="154" cy="60" r="19" fill="${FUR}" stroke="${LINE}" stroke-width="1.5"/><circle cx="154" cy="62" r="10" fill="${PINK}" opacity=".55"/><path d="M170 52 a19 19 0 0 0 -14 -11" stroke="${SPOT}" stroke-width="4" stroke-linecap="round" fill="none"/>
-<path d="M54 98 C50 64 76 46 110 46 C144 46 170 64 166 98 C170 106 162 116 156 118 C146 134 128 140 110 140 C92 140 74 134 64 118 C58 116 50 106 54 98 Z" fill="#F8F7F3" stroke="${LINE}" stroke-width="1.5"/>
-${dot(102,58,3)}${dot(112,54,2.6)}${dot(121,59,3)}${dot(97,66,2.2)}${dot(125,67,2.2)}${dot(110,63,2)}${ros(68,86,5)}${ros(152,86,5)}${dot(62,104,2.4)}${dot(158,104,2.4)}
-<ellipse cx="110" cy="114" rx="23" ry="16" fill="#fff"/>
-${eyes(st)}
-<ellipse cx="77" cy="108" rx="8" ry="5" fill="#F6C9B8" opacity=".6"/><ellipse cx="143" cy="108" rx="8" ry="5" fill="#F6C9B8" opacity=".6"/>
-<path d="M103 104 Q110 100 117 104 Q113 111 110 111 Q107 111 103 104 Z" fill="#B97C79"/>
+<ellipse cx="112" cy="231" rx="76" ry="8" fill="#203B31" opacity=".08"/>
+<g class="q-tail"><path d="${tail}" stroke="${LINE}" stroke-width="25" stroke-linecap="round" fill="none"/><path d="${tail}" stroke="${FUR}" stroke-width="22" stroke-linecap="round" fill="none"/><path d="${tail}" stroke="${SPOT}" stroke-width="22" stroke-dasharray="5 18" stroke-dashoffset="-14" fill="none" opacity=".72"/><circle cx="177" cy="140" r="10.5" fill="${SPOT}" opacity=".9"/></g>
+<g class="q-body"><path d="M60 226 C50 178 68 134 110 132 C152 134 170 178 160 226 Z" fill="${FUR}" stroke="${LINE}" stroke-width="1.5"/>
+<ellipse cx="110" cy="192" rx="31" ry="35" fill="#fff" opacity=".9"/>
+${ros(75,178,7)}${ros(142,172,7)}${ros(69,204,6)}${ros(152,200,6)}${dot(86,156,2.4)}${dot(136,154,2.4)}
+<ellipse cx="73" cy="216" rx="22" ry="15" fill="${FUR2}"/><ellipse cx="147" cy="216" rx="22" ry="15" fill="${FUR2}"/>
+<ellipse cx="94" cy="224" rx="15" ry="9.5" fill="#FBFBF9" stroke="${LINE}" stroke-width="1.4"/><ellipse cx="126" cy="224" rx="15" ry="9.5" fill="#FBFBF9" stroke="${LINE}" stroke-width="1.4"/>
+<path d="M90 220v6M96 220v6M122 220v6M128 220v6" stroke="${LINE}" stroke-width="1.4" stroke-linecap="round"/></g>
+${arm('L',armL)}
+<g class="q-scarf"><path d="M68 132 Q110 152 152 132 L154 146 Q110 169 66 146 Z" fill="#236B58"/><path d="M69 139 Q110 159 153 139" stroke="#3E9A80" stroke-width="3" fill="none"/>
+<path d="M124 148 L137 186 L121 189 L113 152 Z" fill="#2B8069"/><path d="M122 188 v6M127 187 v6M132 186 v6" stroke="#236B58" stroke-width="2.6" stroke-linecap="round"/></g>
+<g class="q-headwrap"><g class="q-head" style="--tilt:${tilt}deg">
+<g class="q-earL"><path d="M50 76 C40 50 54 36 70 40 C82 44 84 58 78 68 Z" fill="${FUR}" stroke="${LINE}" stroke-width="1.5"/><path d="M56 68 C51 54 58 47 66 49 C73 51 74 58 72 64 Z" fill="${PINK}" opacity=".6"/><path d="M48 62 C47 49 56 40 67 40" stroke="${SPOT}" stroke-width="4" stroke-linecap="round" fill="none"/></g>
+<g class="q-earR"><path d="M170 76 C180 50 166 36 150 40 C138 44 136 58 142 68 Z" fill="${FUR}" stroke="${LINE}" stroke-width="1.5"/><path d="M164 68 C169 54 162 47 154 49 C147 51 146 58 148 64 Z" fill="${PINK}" opacity=".6"/><path d="M172 62 C173 49 164 40 153 40" stroke="${SPOT}" stroke-width="4" stroke-linecap="round" fill="none"/></g>
+<path d="M54 100 C50 64 76 48 110 48 C144 48 170 64 166 100 C170 108 162 118 156 120 C146 136 128 142 110 142 C92 142 74 136 64 120 C58 118 50 108 54 100 Z" fill="#F9F8F4" stroke="${LINE}" stroke-width="1.5"/>
+${dot(102,60,3)}${dot(112,56,2.6)}${dot(121,61,3)}${dot(97,68,2.2)}${dot(125,69,2.2)}${dot(110,65,2)}${ros(67,88,5)}${ros(153,88,5)}${dot(61,106,2.4)}${dot(159,106,2.4)}
+<ellipse cx="110" cy="115" rx="24" ry="16.5" fill="#fff"/>
+${eyes(st,look)}${brows(st)}
+<ellipse cx="73" cy="111" rx="8.5" ry="5.2" fill="#F6C5A6" opacity=".6"/><ellipse cx="147" cy="111" rx="8.5" ry="5.2" fill="#F6C5A6" opacity=".6"/>
+<path d="M103 105 Q110 101 117 105 Q113 112 110 112 Q107 112 103 105 Z" fill="#B57775"/>
 ${mouth(st)}
-<g fill="${SPOT2}"><circle cx="96" cy="113" r="1.2"/><circle cx="92" cy="117" r="1.2"/><circle cx="124" cy="113" r="1.2"/><circle cx="128" cy="117" r="1.2"/></g>
-${st==='think'?`<path d="M80 74 q8 -5 16 -1M124 73 q8 -4 16 1" stroke="${SPOT}" stroke-width="2.6" stroke-linecap="round" fill="none"/>`:''}
-</g>
-<g class="q-scarf"><path d="M70 130 Q110 150 150 130 L152 143 Q110 166 68 143 Z" fill="#287A65"/><path d="M71 137 Q110 156 151 137" stroke="#3E9A80" stroke-width="3" fill="none"/>
-<path d="M124 146 L136 182 L121 185 L113 150 Z" fill="#2F8A70"/><path d="M122 184 v6M127 183 v6M132 182 v6" stroke="#287A65" stroke-width="2.6" stroke-linecap="round"/></g>
-${wave?arm(146,154,178,104,'q-wave'):''}${armsUp?arm(144,150,176,100,'q-armR'):''}${chin?arm(146,156,124,134,'q-chin'):''}${mid?arm(146,156,170,106,'q-mid'):''}
+<g fill="${SPOT2}"><circle cx="96" cy="114" r="1.2"/><circle cx="92" cy="118" r="1.2"/><circle cx="124" cy="114" r="1.2"/><circle cx="128" cy="118" r="1.2"/></g>
+<path d="M88 116 l-20 -3M88 120 l-19 2M132 116 l20 -3M132 120 l19 2" stroke="${LINE}" stroke-width="1.2" stroke-linecap="round"/>
+</g></g>
+${arm('R',armR)}
 ${bulb}${extra}
 </svg>`}
-return{svg};
+const STATES=['idle','greeting','speaking','pointLeft','pointRight','thinking','encouraging','celebrating','resting','listening','happy'];
+return{svg,STATES};
 })();

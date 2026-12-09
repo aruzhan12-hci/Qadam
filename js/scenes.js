@@ -15,6 +15,8 @@ const icon=(n,x,y,sz,c,w)=>`<g transform="translate(${x-sz/2} ${y-sz/2}) scale($
 function tap(id,label,box,inner,o){o=o||{};const[x,y,w,h]=box,r=o.r||22;
  return `<g class="tap${o.hint?' is-hint':''}${o.cls?' '+o.cls:''}" data-tap="${id}"${o.drag?' data-drag="1"':''} tabindex="0" role="button" aria-label="${esc(label)}"><rect class="hit" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#fff" opacity="0"/><rect class="glow" x="${x-6}" y="${y-6}" width="${w+12}" height="${h+12}" rx="${r+6}"/><g class="obj">${inner}</g><rect class="focusring" x="${x-8}" y="${y-8}" width="${w+16}" height="${h+16}" rx="${r+8}"/></g>`}
 function frame(inner,label,top,bottom,horizon){top=top||C.bg;bottom=bottom||top;
+ /* full-width bands continue past the 800px artboard so wide screens show one continuous place, never letterbox bars */
+ inner=inner.replace(/<rect width="800"/g,'<rect x="-2000" width="4800"').replace(/<rect x="0" y="(-?[\d.]+)" width="800"/g,'<rect x="-2000" y="$1" width="4800"');
  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(label||'')}"><rect x="-2000" y="-2000" width="4800" height="${2000+(horizon||H/2)}" fill="${top}"/><rect x="-2000" y="${horizon||H/2}" width="4800" height="2600" fill="${bottom}"/>${inner}</svg>`}
 const skyG=(id,a,b)=>`<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`;
 const cloud=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})" fill="#fff" opacity=".9"><ellipse cx="0" cy="0" rx="44" ry="18"/><circle cx="-14" cy="-10" r="18"/><circle cx="14" cy="-14" r="22"/></g>`;
@@ -95,9 +97,10 @@ function shoppingList(items,o){o=o||{};const seen=o.seen||[];const n=items.lengt
  ${dz(o,1,Array.from({length:8},(_,i)=>`<path d="M190 ${150+i*46} H610" stroke="#EEF0F2" stroke-width="2"/>`).join(''))}
  ${items.map((id,i)=>{const y=top+i*rowH,ok=seen.includes(id);return tap(id,(o.names||{})[id]||id,[200,y,400,rowH-16],
   `<rect x="200" y="${y}" width="400" height="${rowH-16}" rx="20" fill="${ok?'#EAF6EF':'#FFFFFF'}" stroke="${ok?C.g:'#E5E1D6'}" stroke-width="3"/>
-  <rect x="226" y="${y+(rowH-16)/2-20}" width="40" height="40" rx="10" fill="#fff" stroke="${ok?C.g:'#B9C2BD'}" stroke-width="3"/>${ok?`<path d="M235 ${y+(rowH-16)/2} l8 9 l15 -18" stroke="${C.g}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:''}
+  <rect x="226" y="${y+(rowH-16)/2-20}" width="40" height="40" rx="10" fill="#fff" stroke="${ok?C.g:'#B9C2BD'}" stroke-width="3"/>${ok?`<path class="${o.last===id?'chk-new':''}" pathLength="1" d="M235 ${y+(rowH-16)/2} l8 9 l15 -18" stroke="${C.g}" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`:''}
   ${product(id,340,y+rowH-30,(rowH-30)/140)}${txt(420,y+(rowH-16)/2+11,(o.names||{})[id]||id,32,{a:'start'})}`,{hint:o.hint&&!ok,r:20})}).join('')}
- </g>${dz(o,1,`<g transform="translate(680 380) rotate(-30)"><rect x="-8" y="-120" width="16" height="160" rx="4" fill="#F9D98A"/><path d="M-8 40 L0 62 L8 40Z" fill="#E9D5B8"/><path d="M-3 52 L0 62 L3 52Z" fill="#3B4743"/><rect x="-8" y="-128" width="16" height="12" rx="3" fill="#F2A7B8"/></g>`)}`;
+ ${seen.length?'':`<g class="nb-cover"><rect x="170" y="40" width="460" height="480" rx="20" fill="#2E8A70"/><rect x="190" y="60" width="420" height="440" rx="14" fill="none" stroke="#5FB397" stroke-width="3"/>${txt(400,290,T('Мой список','Менің тізімім'),34,{c:'#fff'})}</g>`}
+ </g>${(()=>{const li=o.last?items.indexOf(o.last):-1;const py=li<0?380:top+li*rowH+(rowH-16)/2+6,px=li<0?680:262;return dz(o,1,`<g class="pencil${li<0?'':' writing'}" transform="translate(${px} ${py}) rotate(-30)"><g class="pencil-in"><rect x="-8" y="-120" width="16" height="160" rx="4" fill="#F9D98A"/><path d="M-8 40 L0 62 L8 40Z" fill="#E9D5B8"/><path d="M-3 52 L0 62 L3 52Z" fill="#3B4743"/><rect x="-8" y="-128" width="16" height="12" rx="3" fill="#F2A7B8"/></g></g>`)})()}`;
  return frame(inner,o.label,'#E9D5B8','#E9D5B8')}
 
 function basketG(items,x,y,o){o=o||{};const s=o.s||1;const k=items.length;
@@ -112,7 +115,8 @@ function shelf(items,o){o=o||{};const n=items.length,rows=n<=4?1:2,per=Math.ceil
   const tag=`<rect x="${cx-30}" y="${by+12}" width="60" height="16" rx="4" fill="${o.prices?'#FFF3C4':'#F4F1EA'}"/>${o.prices?txt(cx,by+25,p.price+' ₸',12):''}`;
   const hb=[cx-sp/2+8,by-140*sc,sp-16,140*sc+4];
   if((o.taken||[]).includes(p.id))return tag+`<ellipse cx="${cx}" cy="${by+2}" rx="${30*sc}" ry="5" fill="#243A32" opacity=".05"/>`;return tag+tap(p.id,p.name,hb,product(p.id,cx,by,sc),{hint:s2==='hint',drag:true,cls:s2==='sel'?'is-sel':'',r:18})}).join('');
- const inner=`<rect width="800" height="560" fill="#F6F1E7"/>${dz(o,1,`<rect x="0" y="0" width="800" height="40" fill="#FBF8F2"/>${[120,400,680].map(x=>`<rect x="${x-60}" y="14" width="120" height="10" rx="5" fill="#FFFDF4"/>`).join('')}`)}
+ const side=(x,dir)=>{let g='';for(let k=0;k<3;k++){const y=96+k*118;g+=`<path d="M${x} ${y} l${dir*240} ${-40+k*6} v22 l${-dir*240} ${40-k*6}z" fill="#D8CBB2"/>`;for(let j=0;j<7;j++){const px=x+dir*(16+j*32),py=y-6-(j*32)*(40-k*6)/240;g+=`<rect x="${dir>0?px:px-18}" y="${py-30}" width="18" height="${30-j}" rx="4" fill="${['#F4A340','#4F8FCB','#E05A4F','#F9D98A','#6FA584','#F2A7B8','#C98545'][(j+k*3)%7]}" opacity="${.85-j*.06}"/>`}}return `<path d="M${x} 40 l${dir*260} -60 v560 l${-dir*260} 0z" fill="#EFE7D8"/>${g}`};
+ const inner=`<rect width="800" height="560" fill="#F6F1E7"/>${dz(o,1,`${side(-20,-1)}${side(820,1)}<rect x="-2000" y="0" width="4800" height="40" fill="#FBF8F2"/>${[-340,120,400,680,1140].map(x=>`<rect x="${x-60}" y="14" width="120" height="10" rx="5" fill="#FFFDF4"/>`).join('')}`)}
  ${o.sign?`<rect x="190" y="${rows===1?(o.d===0?120:52):18}" width="260" height="44" rx="12" fill="${C.g}"/>${txt(320,(rows===1?(o.d===0?120:52):18)+30,o.sign,20,{c:'#fff'})}`:''}
  ${unit}${deco}${boards}${prods}
  <rect x="0" y="${rows===1?426:484}" width="800" height="200" fill="#E9E0CF"/>${dz(o,1,Array.from({length:8},(_,i)=>`<path d="M${i*110} ${rows===1?426:484} l-20 140" stroke="#DED3BF" stroke-width="3"/>`).join(''))}
@@ -150,10 +154,10 @@ function cashierScene(o){o=o||{};const items=o.cart||[];const pose=o.choice==='w
  const bubble=(x,y,t,c)=>`<g>${`<path d="M${x-90} ${y-34} h180 a14 14 0 0 1 14 14 v28 a14 14 0 0 1 -14 14 h-80 l-14 16 l-6 -16 h-80 a14 14 0 0 1 -14 -14 v-28 a14 14 0 0 1 14 -14z" fill="#fff" stroke="${c||'#E5E1D6'}" stroke-width="2"/>`}${txt(x,y+2,t,20)}</g>`;
  const inner=`<rect width="800" height="560" fill="#F3EDE2"/>${dz(o,1,`<rect x="560" y="40" width="220" height="230" rx="8" fill="#EFE7D8"/>${[0,1,2].map(r=>`<rect x="560" y="${110+r*70}" width="220" height="8" fill="#D8CBB2"/>${Array.from({length:7},(_,c)=>`<rect x="${572+c*30}" y="${74+r*70}" width="22" height="34" rx="5" fill="${['#F4A340','#4F8FCB','#E05A4F','#F9D98A','#6FA584','#F2A7B8','#C98545'][(c+r*2)%7]}" opacity=".85"/>`).join('')}`).join('')}`)}
  ${dz(o,1,`<rect x="40" y="50" width="200" height="120" rx="14" fill="#DDF2E8"/>${icon('shopping-basket',90,110,44,'#287A65')}${txt(170,118,T('Спасибо!','Рахмет!'),20,{c:'#1F604F'})}`)}
- ${person(470,368,{s:1.18,top:'#F7F4EE',apron:'#287A65',hair:'#4A3428',hairStyle:'bun',skin:'#E3B48E',pose:o.choice?'wave':'down',face:o.choice?'open':'smile',noLegs:true,noShadow:true})}
+ ${person(470,368,{s:1.18,top:'#F7F4EE',apron:'#287A65',hair:'#4A3428',hairStyle:'bun',skin:'#E3B48E',pose:'wave',face:o.choice?'open':'smile',noLegs:true,noShadow:true})}
  <rect x="0" y="360" width="800" height="22" fill="#F7F1E7"/><rect x="0" y="380" width="800" height="200" fill="#D9C2A3"/><rect x="0" y="380" width="800" height="10" fill="#C9AE8A"/>
  <rect x="20" y="352" width="380" height="20" rx="6" fill="#4A5550"/>${Array.from({length:12},(_,i)=>`<path d="M${36+i*31} 354 v16" stroke="#5E6A65" stroke-width="2"/>`).join('')}
- ${items.map((id,i)=>product(id,70+i*95,358,.62)).join('')}
+ <g class="${o.first?'conveyor-in':''}">${items.map((id,i)=>product(id,70+i*95,358,.62)).join('')}</g>
  <g transform="translate(610 352)">${shadow(0,4,40,6,.15)}<rect x="-26" y="-62" width="52" height="64" rx="10" fill="#3C4744"/><rect x="-19" y="-54" width="38" height="22" rx="4" fill="#DDF2E8"/></g>
  ${bubble(470,120,o.ok?T('Спасибо! Хорошего дня!','Рахмет! Күніңіз сәтті өтсін!'):T('Здравствуйте!','Сәлеметсіз бе!'))}
  ${o.choice==='hello'?bubble(170,300,T('Здравствуйте!','Сәлеметсіз бе!'),'#9CCBB7'):''}
@@ -211,7 +215,7 @@ function busSideG(num,o){o=o||{};const s=o.s||1;const door=(x,open,id)=>`<g clas
  ${Array.from({length:6},(_,i)=>`<rect x="${120+i*80}" y="26" width="68" height="90" rx="10" fill="#9DC3D6"/>${pax[i]?`<circle cx="${154+i*80}" cy="74" r="16" fill="#3B4743" opacity=".55"/><rect x="${136+i*80}" y="90" width="36" height="26" rx="10" fill="#3B4743" opacity=".55"/>`:''}<path d="M${128+i*80} 34 l20 70" stroke="#fff" stroke-width="6" opacity=".35"/>`).join('')}
  <path d="M690 20 L748 20 Q758 22 760 40 L764 120 L690 120Z" fill="#9DC3D6"/><rect x="600" y="6" width="80" height="22" rx="4" fill="#1E2422"/>${txt(640,23,String(num),18,{c:'#F6B84B'})}
  ${o.doors!==false?door(o.front?600:40,!!o.front,'f'):''}${o.doors!==false?door(o.front?40:600,!!o.rear,'r'):''}
- <circle cx="180" cy="222" r="34" fill="#3B4743"/><circle cx="180" cy="222" r="14" fill="#9AA19D"/><circle cx="560" cy="222" r="34" fill="#3B4743"/><circle cx="560" cy="222" r="14" fill="#9AA19D"/><rect x="752" y="160" width="20" height="14" rx="4" fill="#F9D98A"/></g>`}
+ ${[180,560].map(x=>`<circle cx="${x}" cy="222" r="34" fill="#3B4743"/><g class="hub" style="transform-origin:${x}px 222px"><circle cx="${x}" cy="222" r="14" fill="#9AA19D"/><path d="M${x-12} 222 h24 M${x} 210 v24" stroke="#6F7773" stroke-width="3"/></g>`).join('')}<rect x="752" y="160" width="20" height="14" rx="4" fill="#F9D98A"/></g>`}
 function busFront(o){o=o||{};const num=o.num,dest=o.dest||'';
  const inner=`${city(o,300)}<rect x="0" y="300" width="800" height="50" fill="#E6E0D3"/><rect x="0" y="350" width="800" height="210" fill="#8E9693"/>
  <g class="bus-arrive" ${o.k!=null?`data-k="${o.k}"`:''}>${shadow(400,520,230,16,.2)}
@@ -221,7 +225,7 @@ function busFront(o){o=o||{};const num=o.num,dest=o.dest||'';
  <rect x="214" y="360" width="372" height="40" fill="#287A65"/><rect x="214" y="400" width="372" height="10" fill="#F9D98A"/>
  <circle cx="264" cy="440" r="22" fill="#FFF6D8" stroke="#D9C68C" stroke-width="4"/><circle cx="536" cy="440" r="22" fill="#FFF6D8" stroke="#D9C68C" stroke-width="4"/><rect x="330" y="430" width="140" height="24" rx="6" fill="#DCE3DF"/>
  <path d="M220 160 L180 150 L176 220" stroke="#5E6A65" stroke-width="6" fill="none"/><rect x="164" y="214" width="26" height="46" rx="8" fill="#3B4743"/><path d="M580 160 L620 150 L624 220" stroke="#5E6A65" stroke-width="6" fill="none"/><rect x="610" y="214" width="26" height="46" rx="8" fill="#3B4743"/>
- <rect x="230" y="500" width="60" height="30" rx="8" fill="#3B4743"/><rect x="510" y="500" width="60" height="30" rx="8" fill="#3B4743"/></g>
+ <g class="wheel-f"><rect x="230" y="500" width="60" height="30" rx="8" fill="#3B4743"/><path d="M240 506 v18 M260 506 v18 M280 506 v18" stroke="#5E6A65" stroke-width="3" class="tread"/></g><g class="wheel-f"><rect x="510" y="500" width="60" height="30" rx="8" fill="#3B4743"/><path d="M520 506 v18 M540 506 v18 M560 506 v18" stroke="#5E6A65" stroke-width="3" class="tread"/></g></g>
  ${o.kid?hero(700,548,{s:.8}):''}`;
  return frame(inner,o.label,'#CFE5FB','#8E9693',350)}
 function busSide(o){o=o||{};const park=o.park;

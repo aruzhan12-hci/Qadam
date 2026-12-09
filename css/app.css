@@ -8,9 +8,10 @@
 
 :root{
   color-scheme:light;
-  --bg:#FAFAF7;--white:#FFFFFF;--primary:#246B57;--primary-d:#194D40;--primary-l:#2F8A70;
-  --sage:#DDEDE3;--peach:#FFE3CF;--lav:#E9E5FA;--sky:#DCECFB;
-  --ink:#20332D;--ink2:#52645D;--line:#E4E8E1;--line2:#D3DBD3;--focus:#F2994A;
+  --bg:#FAF9F5;--white:#FFFFFF;--primary:#236B58;--primary-d:#184C3F;--primary-l:#2E8A70;
+  --sage:#DDF1E8;--peach:#FBE1CF;--peach-d:#F6C5A6;--lav:#E5DDF5;--sky:#DCECF8;--yellow:#F8D886;
+  --ink:#203B31;--ink2:#4F6259;
+  --s1:8px;--s2:16px;--s3:24px;--s4:32px;--s5:40px;--s6:48px;--s8:64px;--s10:80px;--line:#E4E8E1;--line2:#D3DBD3;--focus:#F2994A;
   --warm:#C2683A;--ok:#246B57;
   --r-sm:20px;--r:24px;--r-lg:28px;
   --sh1:0 1px 2px rgba(32,51,45,.06),0 2px 8px rgba(32,51,45,.04);
@@ -601,8 +602,6 @@ html.simple .reco .pic{display:none}
 .doors.open .door-l{transform:translateX(-58px)}.doors.open .door-r{transform:translateX(58px)}
 .pay-card .obj{transition:transform .5s cubic-bezier(.3,.7,.3,1)}
 .pay-card.go .obj{transform:translate(320px,-100px) rotate(-4deg)}
-.bus-arrive.now{animation:busIn 1.2s cubic-bezier(.2,.7,.2,1)}
-@keyframes busIn{from{transform:translateX(760px)}}
 .city-move>g{animation:cityMove 16s linear infinite}
 @keyframes cityMove{to{transform:translateX(-800px)}}
 .receipt{animation:receiptIn .7s ease}
@@ -613,31 +612,6 @@ html.simple .reco .pic{display:none}
 .swing{animation:swing 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}
 @keyframes swing{0%,100%{transform:rotate(5deg)}50%{transform:rotate(-5deg)}}
 
-/* Qanat mascot */
-.qanat{overflow:visible}
-.qanat .q-body{transform-origin:110px 224px;animation:qBreath 4.2s ease-in-out infinite}
-.qanat .q-eyes{transform-origin:110px 90px;animation:qBlink 6s infinite}
-.qanat .q-head{transform-origin:110px 136px;transform:rotate(var(--tilt));animation:qHead 8s ease-in-out infinite}
-.qanat .q-tail{transform-origin:146px 210px;animation:qTail 4s ease-in-out infinite}
-.qanat .q-wave{transform-origin:146px 154px;animation:qWave 1.3s ease-in-out 3}
-.qanat .q-armL{transform-origin:76px 150px;animation:qCheerL 1.2s ease-in-out infinite}
-.qanat .q-armR{transform-origin:144px 150px;animation:qCheerR 1.2s ease-in-out infinite}
-.qanat .q-float{animation:qFloat 3s ease-in-out infinite}
-.qanat .q-spark{animation:twinkle 2s ease-in-out infinite}
-.qanat.q-celebrate .q-body,.qanat.q-happy .q-body{animation:qHop 1.6s ease-in-out infinite}
-.l-mascot.talk .q-mouth{transform-origin:110px 117px;animation:qTalk .28s ease-in-out infinite alternate}
-@keyframes qBreath{50%{transform:scale(1.012,1.028)}}
-@keyframes qBlink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
-@keyframes qHead{0%,100%{transform:rotate(var(--tilt))}40%{transform:rotate(calc(var(--tilt) - 3deg))}70%{transform:rotate(calc(var(--tilt) + 2deg))}}
-@keyframes qTail{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(4deg)}}
-@keyframes qWave{0%,100%{transform:rotate(0)}50%{transform:rotate(-16deg)}}
-@keyframes qCheerL{50%{transform:rotate(8deg)}}
-@keyframes qCheerR{50%{transform:rotate(-8deg)}}
-@keyframes qFloat{50%{transform:translateY(-6px)}}
-@keyframes qHop{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-@keyframes qTalk{to{transform:scaleY(1.5)}}
-.qanat.still *,.calm-mode .qanat *,html.rm .qanat *,html.rm .lesson *{animation:none!important}
-
 /* calm sensory mode */
 .calm-mode .tap.is-hint .glow{animation:none}
 .calm-mode .l-next,.calm-mode .l-replay span{display:none}
@@ -646,43 +620,3 @@ html.simple .reco .pic{display:none}
 .calm-mode .tap:hover .obj{transform:none}
 .calm-mode .l-bubble{animation:none}
 
-/* layouts */
-@media (max-width:1180px){.l-main{grid-template-columns:minmax(0,6fr) minmax(280px,4fr)}.l-coach{grid-template-columns:96px minmax(0,1fr)}}
-@media (max-width:900px),(orientation:portrait) and (max-width:1100px){
- .l-main{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:12px}
- .l-scene{aspect-ratio:800/560;max-height:52vh;width:100%;justify-self:center;max-width:calc(52vh*800/560)}
- .l-coach{grid-template-columns:84px minmax(0,1fr)}
- .l-bubble{margin-bottom:14px;padding:12px 14px}
- .l-guide{padding-bottom:4px}
-}
-@media (max-width:640px){
- .l-top{gap:6px;padding:8px 10px}
- .l-ic{width:44px;height:44px;border-radius:14px}
- .l-tools{gap:4px}
- .l-path b{width:14px;height:14px;border-width:2px;font-size:0}
- .l-path b .ic{display:none}
- .l-path li.cur b{width:30px;height:30px;font-size:.85rem;box-shadow:0 0 0 4px rgba(40,122,101,.14)}
- .l-path li.cur{flex:0 0 auto}.l-path li.done b{background:var(--lp)}
- .l-scene{max-height:46vh}
- .l-path li::before{margin:0 2px;height:3px}
- .l-main{padding:0 10px}
- .l-scene{border-radius:20px;max-height:42vh}
- .l-coach{grid-template-columns:64px minmax(0,1fr)}
- .l-say{font-size:1.16rem}.l-sub{font-size:.98rem}
- .l-cue{width:44px;height:44px}.l-cue svg{width:38px;height:38px}
- .l-bot{gap:6px;padding:8px 10px max(8px,env(safe-area-inset-bottom))}
- .lbtn{min-height:52px;padding:8px 12px}
- .l-bot .lbtn:not(.primary) span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
- .lbtn.big{min-height:56px;padding:10px 18px;font-size:1.05rem}
- .opt{min-height:56px;font-size:1rem}
- .lesson .money svg{height:44px}
- .l-next{display:none}
-}
-@media (max-height:520px) and (orientation:landscape){
- .l-top{padding:6px 12px}.l-ic{width:42px;height:42px}
- .l-main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:none}
- .l-scene{aspect-ratio:auto;max-height:none;max-width:none;height:100%}
- .l-coach{grid-template-columns:60px minmax(0,1fr)}
- .l-bot{padding:6px 12px}.lbtn{min-height:46px}.lbtn.big{min-height:48px}
- .l-bot .lbtn:not(.primary) span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-}
