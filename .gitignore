@@ -1,0 +1,13 @@
+.DS_Store
+.vercel
+node_modules
+*.zip
+.claude
+
+node_modules/
+.next/
+.env
+.env.*
+dist/
+.DS_Store
+.vercel/
